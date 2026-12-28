@@ -2457,7 +2457,7 @@ export class ThreeRenderer {
     const crystalMat = new THREE.MeshStandardMaterial({
       color: 0x00f2fe,
       emissive: 0x00a8ff,
-      emissiveIntensity: 0.7,
+      emissiveIntensity: 0.2,
       roughness: 0.2,
       metalness: 0.8
     });
@@ -2534,9 +2534,9 @@ export class ThreeRenderer {
     const shieldMat = new THREE.MeshStandardMaterial({
       color: 0x00d2d3,
       emissive: 0x01a3a4,
-      emissiveIntensity: 0.6,
+      emissiveIntensity: 0.15,
       transparent: true,
-      opacity: 0.4,
+      opacity: 0.22,
       roughness: 0.1
     });
 
