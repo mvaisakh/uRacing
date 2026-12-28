@@ -1,7 +1,4 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { CAR_MODELS_DATA } from '../vehicles/CarModelsData.js';
@@ -25,9 +22,6 @@ export class ThreeRenderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.45;
-    this.renderer.outputEncoding = THREE.sRGBEncoding;
     
     // Inject canvas behind the 2D UI canvas
     this.domElement = this.renderer.domElement;
@@ -49,23 +43,10 @@ export class ThreeRenderer {
     this.scene.background = new THREE.Color(0x87CEEB); 
     
     this.camera = new THREE.PerspectiveCamera(60, canvasWidth / canvasHeight, 1, 10000);
-
-    // Post-processing: Emissive Bloom
-    this.composer = new EffectComposer(this.renderer);
-    this.renderPass = new RenderPass(this.scene, this.camera);
-    this.composer.addPass(this.renderPass);
-    this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(canvasWidth, canvasHeight),
-      0.04, // strength: ultra-subtle so daylight never washes out
-      0.2,  // radius
-      1.5   // threshold: only extreme HDR highlights
-    );
-    this.bloomPass.enabled = false;
-    this.composer.addPass(this.bloomPass);
     
-    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.25);
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
     this.scene.add(this.ambientLight);
-    this.dirLight = new THREE.DirectionalLight(0xffffff, 0.45);
+    this.dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
     this.dirLight.position.set(100, 300, 100);
     this.dirLight.castShadow = true;
     this.dirLight.shadow.mapSize.width = 2048;
@@ -214,11 +195,7 @@ export class ThreeRenderer {
         );
       }
     }
-    if (this.composer) {
-      this.composer.render();
-    } else {
-      this.renderer.render(this.scene, this.camera);
-    }
+    this.renderer.render(this.scene, this.camera);
   }
 
   _emitSmoke(x, y, z, baseVelX, baseVelZ) {
