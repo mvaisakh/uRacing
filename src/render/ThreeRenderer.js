@@ -18,7 +18,7 @@ export class ThreeRenderer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMappingExposure = 0.72;
     this.renderer.outputEncoding = THREE.sRGBEncoding;
     
     // Inject canvas behind the 2D UI canvas
@@ -48,15 +48,15 @@ export class ThreeRenderer {
     this.composer.addPass(this.renderPass);
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(canvasWidth, canvasHeight),
-      0.35, // strength: subtle crisp bloom
-      0.45, // radius
-      0.85  // threshold: only bright/emissive highlights glow
+      0.14, // strength: subtle crisp bloom without washing out daylight
+      0.35, // radius
+      1.1   // threshold: only true bright/emissive highlights glow
     );
     this.composer.addPass(this.bloomPass);
     
-    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.42);
     this.scene.add(this.ambientLight);
-    this.dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    this.dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
     this.dirLight.position.set(100, 300, 100);
     this.dirLight.castShadow = true;
     this.dirLight.shadow.mapSize.width = 2048;
