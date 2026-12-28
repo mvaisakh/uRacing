@@ -441,47 +441,55 @@ export class ThreeRenderer {
       gAo.repeat.set(24, 24);
       this.loadedTextures.set(gAoKey, gAo);
     }
-    const gGeo = new THREE.PlaneGeometry(8000, 8000);
-    gGeo.setAttribute('uv2', gGeo.attributes.uv);
-    const gMat = new THREE.MeshStandardMaterial({
-      map: gTex,
-      normalMap: gNorm,
-      normalScale: new THREE.Vector2(0.85, 0.85),
-      aoMap: gAo,
-      aoMapIntensity: 0.75,
-      roughness: groundStyle === 'wood' ? 0.65 : 0.9,
-      metalness: 0.05
-    });
-    const gMesh = new THREE.Mesh(gGeo, gMat);
-    gMesh.rotation.x = -Math.PI / 2;
-    gMesh.position.y = -3;
-    gMesh.receiveShadow = true;
-    this.scene.add(gMesh);
-    this.groundMesh = gMesh; // keep a dedicated ref for fallback raycast
-    this.trackMeshes.push(gMesh);
-
-    // Decorative surface stripes (wood planks / grid / tiles)
-    const stripeCount = Math.floor(8000 / t.stripeTile);
-    const stripeMat = new THREE.MeshLambertMaterial({ color: t.groundAlt });
-    for (let i = 0; i < stripeCount; i += 2) {
-      const sGeo = new THREE.PlaneGeometry(8000, t.stripeTile * 0.9);
-      const s = new THREE.Mesh(sGeo, stripeMat);
-      s.rotation.x = -Math.PI / 2;
-      s.position.set(0, -2.9, -4000 + i * t.stripeTile + t.stripeTile / 2);
-      this.scene.add(s);
-      this.trackMeshes.push(s);
-    }
-
-    // Room Architecture: Table Drop-off edge and back wall
-    this._addRoomArchitecture(t, envKey);
-
-    // Planar Fresnel reflection & animated water caustics layer
-    this._addPlanarReflectionAndCaustics(t, envKey);
-
-    // Real 3D Room Interior enclosing indoor tracks for Hot Wheels miniature scale
     const indoorThemes = envKey === 'kitchen' || envKey === 'workshop' || envKey === 'playroom' || envKey === 'office';
+
     if (indoorThemes) {
+      // Pure real 3D room interior — skip fake box walls & flat plank stripes
+      const shadowGroundGeo = new THREE.PlaneGeometry(8000, 8000);
+      const shadowGroundMat = new THREE.ShadowMaterial({ opacity: 0.35 });
+      const gMesh = new THREE.Mesh(shadowGroundGeo, shadowGroundMat);
+      gMesh.rotation.x = -Math.PI / 2;
+      gMesh.position.y = -3;
+      gMesh.receiveShadow = true;
+      this.scene.add(gMesh);
+      this.groundMesh = gMesh;
+      this.trackMeshes.push(gMesh);
+
       this._addRoomInteriorModel(envKey);
+    } else {
+      const gGeo = new THREE.PlaneGeometry(8000, 8000);
+      gGeo.setAttribute('uv2', gGeo.attributes.uv);
+      const gMat = new THREE.MeshStandardMaterial({
+        map: gTex,
+        normalMap: gNorm,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        aoMap: gAo,
+        aoMapIntensity: 0.75,
+        roughness: groundStyle === 'wood' ? 0.65 : 0.9,
+        metalness: 0.05
+      });
+      const gMesh = new THREE.Mesh(gGeo, gMat);
+      gMesh.rotation.x = -Math.PI / 2;
+      gMesh.position.y = -3;
+      gMesh.receiveShadow = true;
+      this.scene.add(gMesh);
+      this.groundMesh = gMesh; // keep a dedicated ref for fallback raycast
+      this.trackMeshes.push(gMesh);
+
+      // Decorative surface stripes for outdoor themes
+      const stripeCount = Math.floor(8000 / t.stripeTile);
+      const stripeMat = new THREE.MeshLambertMaterial({ color: t.groundAlt });
+      for (let i = 0; i < stripeCount; i += 2) {
+        const sGeo = new THREE.PlaneGeometry(8000, t.stripeTile * 0.9);
+        const s = new THREE.Mesh(sGeo, stripeMat);
+        s.rotation.x = -Math.PI / 2;
+        s.position.set(0, -2.9, -4000 + i * t.stripeTile + t.stripeTile / 2);
+        this.scene.add(s);
+        this.trackMeshes.push(s);
+      }
+
+      // Planar Fresnel reflection & animated water caustics layer
+      this._addPlanarReflectionAndCaustics(t, envKey);
     }
 
     // Decor props per theme
