@@ -15,6 +15,9 @@ export class ThreeRenderer {
     this.gltfLoader = new GLTFLoader();
     this.fbxLoader = new FBXLoader();
     this.roomModelCache = new Map();
+    this.finalCarsFbxCache = null;
+    this.finalCarsFbxLoading = false;
+    this.finalCarsFbxQueue = [];
     this.loadedTextures = new Map();
     this.modelGeometries = new Map();
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -2003,6 +2006,117 @@ export class ThreeRenderer {
     return tex;
   }
 
+  _attachFbxCarModel(group, modelId, car) {
+    const fbxSpecMap = {
+      fbx_temerario: { match: ['temerario', 'lambo'], tex: 'Temerario_Base_Color.png', len: 36 },
+      fbx_shelby: { match: ['shelby', 'gt350'], tex: 'ShelbyGT350_Base_color.png', len: 36 },
+      fbx_vantage: { match: ['vantage', 'aston'], tex: 'Vantage_Base_color.png', len: 36 },
+      fbx_mustang: { match: ['mustang', 'ford'], tex: 'FordMustang_Base_Color.png', len: 36 },
+      fbx_sierra: { match: ['sierra', 'gmc'], tex: 'GMCSierraEV2024_Base_Color.png', len: 42 },
+      fbx_crv: { match: ['crv', 'cr-v', 'honda'], tex: 'HondaCRV_Base_Color.png', len: 37 },
+      fbx_monaco: { match: ['monaco', 'dodge'], tex: 'DodgeMonaco_Base_Color.png', len: 38 },
+      fbx_taxi: { match: ['taxi', 'york', 'cab'], tex: 'NewYorkTaxi2005_Base_Color.png', len: 37 },
+      fbx_prius: { match: ['prius', 'toyota'], tex: 'Prius_Base_Color.png', len: 35 },
+      fbx_sonic: { match: ['sonic', 'aveo', 'chevy'], tex: 'SonicAveo_Base_Color.png', len: 33 }
+    };
+    const spec = fbxSpecMap[modelId];
+    if (!spec) return;
+
+    const mount = (fbxRoot) => {
+      const matches = [];
+      fbxRoot.traverse((obj) => {
+        if (!obj.isMesh) return;
+        const name = (obj.name || '').toLowerCase();
+        const parentName = (obj.parent && obj.parent.name ? obj.parent.name : '').toLowerCase();
+        if (spec.match.some((k) => name.includes(k) || parentName.includes(k))) {
+          matches.push(obj);
+        }
+      });
+
+      const wrapper = new THREE.Group();
+      const tex = this.textureLoader.load(`public/models/cars/final_cars/${spec.tex}`);
+      tex.encoding = THREE.sRGBEncoding;
+
+      if (matches.length > 0) {
+        matches.forEach((m) => {
+          const clone = m.clone();
+          clone.material = new THREE.MeshStandardMaterial({
+            map: tex,
+            roughness: 0.38,
+            metalness: 0.22,
+            side: THREE.DoubleSide
+          });
+          clone.castShadow = true;
+          clone.receiveShadow = true;
+          wrapper.add(clone);
+        });
+      } else {
+        // Fallback: clone first child group if names don't match keywords
+        const children = fbxRoot.children || [];
+        const keys = Object.keys(fbxSpecMap);
+        const idx = keys.indexOf(modelId) % Math.max(children.length, 1);
+        const picked = children[idx] ? children[idx].clone(true) : fbxRoot.clone(true);
+        picked.traverse((o) => {
+          if (o.isMesh) {
+            o.material = new THREE.MeshStandardMaterial({
+              map: tex,
+              color: new THREE.Color(car.spec.color || 0xffffff),
+              roughness: 0.38,
+              metalness: 0.22,
+              side: THREE.DoubleSide
+            });
+            o.castShadow = true;
+            o.receiveShadow = true;
+          }
+        });
+        wrapper.add(picked);
+      }
+
+      const box = new THREE.Box3().setFromObject(wrapper);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const longest = Math.max(size.x, size.z, 0.001);
+      const scale = spec.len / longest;
+      wrapper.scale.setScalar(scale);
+
+      box.setFromObject(wrapper);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      wrapper.position.set(-center.x, -box.min.y, -center.z);
+      if (size.z > size.x) {
+        wrapper.rotation.y = Math.PI / 2;
+      }
+
+      group.add(wrapper);
+    };
+
+    if (this.finalCarsFbxCache) {
+      mount(this.finalCarsFbxCache);
+      return;
+    }
+
+    this.finalCarsFbxQueue.push(() => mount(this.finalCarsFbxCache));
+    if (this.finalCarsFbxLoading) return;
+    this.finalCarsFbxLoading = true;
+
+    this.fbxLoader.load(
+      'public/models/cars/final_cars/ten_cars.fbx',
+      (fbx) => {
+        this.finalCarsFbxCache = fbx;
+        this.finalCarsFbxLoading = false;
+        while (this.finalCarsFbxQueue.length > 0) {
+          const fn = this.finalCarsFbxQueue.shift();
+          fn();
+        }
+      },
+      undefined,
+      (err) => {
+        this.finalCarsFbxLoading = false;
+        console.warn('[ThreeRenderer] Failed to load ten_cars.fbx:', err);
+      }
+    );
+  }
+
   createCar(id, car) {
     if (this.carMeshes.has(id)) {
         this.scene.remove(this.carMeshes.get(id).group);
@@ -2010,6 +2124,13 @@ export class ThreeRenderer {
 
     const group = new THREE.Group();
     const modelId = car.spec.modelId;
+
+    if (modelId && modelId.startsWith('fbx_')) {
+      this._attachFbxCarModel(group, modelId, car);
+      this.scene.add(group);
+      this.carMeshes.set(id, { group, bodyMeshes: [] });
+      return;
+    }
 
     if (modelId && CAR_MODELS_DATA[modelId]) {
       // Load and render low poly car mesh extracted from game archives or Blender
