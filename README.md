@@ -6,41 +6,37 @@ Built with Three.js WebGL and Vanilla ES Modules, deployable directly to **GitHu
 
 ---
 
-## 🏎️ Vehicle Roster (16 Varieties)
+## 🏎️ Vehicle Roster (20 Standalone Vehicles)
 
-All vehicles are built from authentic low-poly 3D models with unique dimensions, handling kinematics, colorways, and custom accessories:
+All vehicles use high-detail standalone 3D models (10 extracted OBJ meshes + 10 textured FBX vehicles from the Final Cars pack) balanced around realistic power-to-weight ratios:
 
-### ⚡ Flagship Hyper-Muscle
-| Vehicle | Class / Style | Top Speed | Price | Weight | Key Dynamic Feature |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Apex Muscle SS (Camaro)** | American V8 Muscle Coupe | **540** | **3,500** | Balanced (1.20) | High-displacement twin-supercharged V8 delivering peerless top-end velocity and thundering torque. |
+### 🏁 10 Final Cars Pack (Textured Real Vehicles)
+| Vehicle | Class / Style | Top Speed | Price | Weight | Torque | Off-Road |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Lamborghini Temerario** | V8 Hybrid Supercar | **525** | **3,500** | 0.96 | 490 | 0.22 |
+| **Aston Martin Vantage** | British Grand Tourer | 512 | 3,100 | 1.12 | 495 | 0.26 |
+| **Shelby GT350** | Track Muscle Coupe | 505 | 2,800 | 1.18 | 510 | 0.30 |
+| **Ford Mustang** | Classic American Muscle | 488 | 2,100 | 1.30 | 525 | 0.34 |
+| **Dodge Monaco** | Vintage Full-Size Sedan | 450 | 1,100 | 1.62 | 515 | 0.45 |
+| **New York Taxi 2005** | Iconic Yellow Cab | 438 | 900 | 1.58 | 480 | 0.46 |
+| **GMC Sierra EV 2024** | Electric Heavy Pickup | 430 | 2,400 | 2.15 | **660** | **0.94** |
+| **Chevrolet Sonic Aveo** | Subcompact Street Hatch | 428 | 300 | 1.02 | 385 | 0.38 |
+| **Honda CR-V** | Compact AWD SUV | 425 | 1,350 | 1.52 | 470 | 0.78 |
+| **Toyota Prius** | Lightweight Hybrid Hatch | 418 | 450 | 1.08 | 395 | 0.40 |
 
-### 🏎️ Sports Coupes & Competition Racers
-| Vehicle | Class / Style | Top Speed | Price | Weight | Key Dynamic Feature |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Monaco Aero GT** | Featherweight Track Spec | 495 | 3,000 | Ultra-Light (0.98) | Competition GT fitted with carbon rear wing, extreme downforce, and razor cornering grip. |
-| **Apex GT Racer** | Grand Touring Sports | 485 | 1,400 | Ultra-Light (1.05) | Track-ready competition GT with wide stance, razor agility, and blistering acceleration. |
-| **Clubman Speedster** | Super-Low Wedge Sport | 475 | 1,750 | Featherweight (1.02) | Ultra-low drag competition wedge built for technical cornering and high apex speed. |
-| **Baja Storm Rally GT** | Desert Rally Spec Coupe | 465 | 2,300 | Agile (1.10) | Coupe-based rally machine with high-downforce rear wing and ultra-responsive slide recovery. |
-| **Midnight Drift Coupe** | AWD Wedge Aero Sport | 465 | 1,100 | Agile (1.10) | Low-slung sports coupe with aerodynamic profile, tuned for sustained high-speed drifts. |
-
-### 🚗 Sedans, Saloons & Classics
-| Vehicle | Class / Style | Top Speed | Price | Weight | Key Dynamic Feature |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **State Police Cruiser** | Highway Pursuit Police Sedan | 475 | 1,600 | Sturdy (1.48) | Highway patrol cruiser fitted with emergency roof lightbar and high-speed pursuit tune. |
-| **Crown Executive Sedan** | Luxury Touring Saloon | 460 | 850 | Heavy (1.45) | Long-wheelbase luxury sedan with smooth high-speed highway stability and power. |
-| **Tokyo Urban Sedan** | Compact City Saloon | 440 | 400 | Light (1.20) | Agile 4-door street sedan with quick turn-in, rapid acceleration, and tight handling. |
-| **Anglia Vintage Racer** | Classic English Notchback | 440 | 1,200 | Light (1.05) | Charming retro saloon with reverse-raked rear glass and nimble technical cornering. |
-| **Metro Yellow Cab** | City Checker Taxi Sedan | 435 | 600 | Balanced (1.35) | Classic yellow city cab with illuminated rooftop taxi sign and quick stop-and-go burst. |
-| **Bavarian Classic Sedan** | Classic 4-Door Saloon | 430 | Free | Balanced (1.35) | Solid mid-size saloon with balanced handling, good top speed, and starter reliability. |
-
-### 🚙 4x4, Hauler & Commercial Utility
-| Vehicle | Class / Style | Top Speed | Price | Weight | Key Dynamic Feature |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Overland 4x4 (Fortuner)** | Heavy Adventure 4WD SUV | 445 | 1,050 | Heavy (1.65) | High-riding rugged all-terrain SUV engineered with high ground clearance and rock-steady stability. |
-| **Express Service Van** | Fleet Utility Van | 435 | 1,600 | Heavy (1.60) | Reinforced delivery van with high pushing power and durable commercial suspension. |
-| **Titan 6x6 Military Hauler** | Heavy Armored Tactical Hauler | 430 | 1,400 | Massive (2.25) | Massive military cargo transport with indestructible chassis, towering wheelbase, and relentless ramming force. |
-| **Continental Coach Bus** | Long-Distance Touring Coach | 425 | 1,850 | Massive (2.20) | Long touring coach with unstoppable highway momentum and rock-solid high-speed stability. |
+### 🚗 Core Die-Cast Lineup (car_01–car_10)
+| Vehicle | Class / Style | Top Speed | Price | Weight | Torque | Off-Road |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Veloce Track GT** | Track-Tuned GT Coupe | 490 | 550 | 0.95 | 430 | 0.28 |
+| **Crown V8 Executive** | Full-Size Luxury Sedan | 480 | 1,700 | 1.48 | 510 | 0.46 |
+| **Apex Featherweight Coupe** | Lightweight Sports Coupe | 475 | Free | 0.98 | 420 | 0.32 |
+| **Euro Touring Saloon** | Sport Executive Sedan | 465 | 1,450 | 1.32 | 465 | 0.44 |
+| **Baja Compact Rally** | AWD Rally Hatch | 460 | 1,050 | 1.12 | 460 | 0.78 |
+| **Pocket Rocket Hatch** | Hot Hatchback | 455 | 750 | 1.05 | 405 | 0.42 |
+| **Classic Street Sedan** | 4-Door Touring Saloon | 445 | 1,200 | 1.28 | 430 | 0.48 |
+| **Nordic Sport Crossover** | All-Surface Crossover | 440 | 1,950 | 1.56 | 520 | 0.68 |
+| **Trailblazer Compact SUV** | Off-Road SUV | 420 | 2,250 | 1.72 | 555 | 0.86 |
+| **Ironclad Utility Rig** | Heavy Duty Utility | 405 | 2,600 | 1.98 | 610 | 0.90 |
 
 ---
 
@@ -102,6 +98,8 @@ Engage in intense combat racing using trackside crystal pickups, random roulette
 * **Inversion Stunts & Gap Jumps:** Loop physics with centrifugal adhesion, pre-boost pads, and safety recovery checkpoints with auto-boost respawn.
 * **Studio Garage Showroom:** 3-point studio lighting, PCF soft shadow mapping, rotating showcase turntable, and LED stat gauges calibrated for all vehicle tiers.
 * **Web Audio Sound Synthesizer:** Real-time FM engine revs, dynamic drift tire screech, nitrous whoosh, and die-cast metal impact crashes.
+* **Procedural PBR Rendering Pipeline:** Tileable 2D fBM noise, normal, and ambient occlusion maps (`src/math/Noise.js`), car-following soft directional shadows (`PCFSoftShadowMap`), ACES filmic tone mapping, subtle track subsurface sheen, Fresnel car rim lighting, and outdoor planar Fresnel reflections with animated water caustics.
+* **3D Interior Room Environments:** Real-scale indoor rooms loaded via `GLTFLoader`/`FBXLoader` (`study_duplex`, `pink_room`, `modern_interior`, `loft_room`) paired with a transparent `ShadowMaterial` ground plane so tracks feel like miniature die-cast setups inside real rooms.
 
 ---
 
