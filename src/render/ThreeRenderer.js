@@ -17,6 +17,9 @@ export class ThreeRenderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.outputEncoding = THREE.sRGBEncoding;
     
     // Inject canvas behind the 2D UI canvas
     this.domElement = this.renderer.domElement;
