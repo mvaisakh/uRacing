@@ -1,6 +1,10 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { CAR_MODELS_DATA } from '../vehicles/CarModelsData.js';
 import { PropTextureGenerator } from './PropTextureGenerator.js';
+import { createNoiseCanvas, createNormalCanvas, createAOCanvas } from '../math/Noise.js';
 
 export class ThreeRenderer {
   constructor(canvasWidth, canvasHeight) {
@@ -34,6 +38,18 @@ export class ThreeRenderer {
     this.scene.background = new THREE.Color(0x87CEEB); 
     
     this.camera = new THREE.PerspectiveCamera(60, canvasWidth / canvasHeight, 1, 10000);
+
+    // Post-processing: Emissive Bloom
+    this.composer = new EffectComposer(this.renderer);
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.composer.addPass(this.renderPass);
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(canvasWidth, canvasHeight),
+      0.35, // strength: subtle crisp bloom
+      0.45, // radius
+      0.85  // threshold: only bright/emissive highlights glow
+    );
+    this.composer.addPass(this.bloomPass);
     
     this.ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
     this.scene.add(this.ambientLight);
@@ -44,12 +60,15 @@ export class ThreeRenderer {
     this.dirLight.shadow.mapSize.height = 2048;
     this.dirLight.shadow.camera.near = 10;
     this.dirLight.shadow.camera.far = 1500;
-    this.dirLight.shadow.camera.left = -600;
-    this.dirLight.shadow.camera.right = 600;
-    this.dirLight.shadow.camera.top = 600;
-    this.dirLight.shadow.camera.bottom = -600;
+    this.dirLight.shadow.camera.left = -420;
+    this.dirLight.shadow.camera.right = 420;
+    this.dirLight.shadow.camera.top = 420;
+    this.dirLight.shadow.camera.bottom = -420;
     this.dirLight.shadow.bias = -0.0005;
+    this.dirLight.shadow.normalBias = 0.05;
+    this.dirLight.shadow.radius = 3.5;
     this.scene.add(this.dirLight);
+    this.scene.add(this.dirLight.target);
 
     // Dedicated Garage Studio Lighting Group
     this.garageLights = new THREE.Group();
@@ -86,6 +105,7 @@ export class ThreeRenderer {
     this.carMeshes = new Map();
     this.trackMeshes = [];
     this.garageMode = false;
+    this.causticsUniforms = null;
 
     this.trackSurface = null;   // the actual orange track mesh for raycasting
     this.groundMesh   = null;   // fallback flat ground for out-of-track raycasts
@@ -158,14 +178,35 @@ export class ThreeRenderer {
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    if (this.composer) {
+      this.composer.setSize(w, h);
+    }
+    if (this.bloomPass) {
+      this.bloomPass.setSize(w, h);
+    }
   }
 
   render(dt = 0.016) {
     if (!this.garageMode) {
       this._updateSmoke(dt);
       this._fadeSkidmarks(dt);
+      if (this.causticsUniforms) {
+        this.causticsUniforms.uTime.value += dt;
+      }
+      if (this.dirLight && this.cameraLookAt) {
+        this.dirLight.target.position.copy(this.cameraLookAt);
+        this.dirLight.position.set(
+          this.cameraLookAt.x + 120,
+          this.cameraLookAt.y + 320,
+          this.cameraLookAt.z + 120
+        );
+      }
     }
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   _emitSmoke(x, y, z, baseVelX, baseVelZ) {
@@ -345,11 +386,67 @@ export class ThreeRenderer {
     this.scene.fog = new THREE.Fog(t.fogColor, t.fogNear, t.fogFar);
 
     // Ground plane (surface of table/bench/garden)
+    const noiseStyleMap = {
+      kitchen: 'wood',
+      workshop: 'wood',
+      garden: 'grass',
+      playroom: 'carpet',
+      office: 'mat',
+      sandbox: 'sand',
+      mud_garden: 'mud'
+    };
+    const groundStyle = noiseStyleMap[envKey] || 'wood';
+    const gTexKey = `noise_ground_${envKey}`;
+    const gNormKey = `normal_ground_${envKey}`;
+    const gAoKey = `ao_ground_${envKey}`;
+    let gTex = this.loadedTextures.get(gTexKey);
+    let gNorm = this.loadedTextures.get(gNormKey);
+    let gAo = this.loadedTextures.get(gAoKey);
+    if (!gTex || !gNorm || !gAo) {
+      const gCanvas = createNoiseCanvas({
+        size: 256,
+        baseColor: t.ground,
+        altColor: t.groundAlt,
+        style: groundStyle,
+        seed: envKey.length * 131 + 17,
+        contrast: groundStyle === 'mat' ? 0.65 : 1.15
+      });
+      gTex = new THREE.CanvasTexture(gCanvas);
+      gTex.wrapS = THREE.RepeatWrapping;
+      gTex.wrapT = THREE.RepeatWrapping;
+      gTex.repeat.set(24, 24);
+      this.loadedTextures.set(gTexKey, gTex);
+
+      const nStrength = groundStyle === 'mat' ? 1.0 : groundStyle === 'sand' ? 2.8 : 2.2;
+      const gNormCanvas = createNormalCanvas(gCanvas, nStrength);
+      gNorm = new THREE.CanvasTexture(gNormCanvas);
+      gNorm.wrapS = THREE.RepeatWrapping;
+      gNorm.wrapT = THREE.RepeatWrapping;
+      gNorm.repeat.set(24, 24);
+      this.loadedTextures.set(gNormKey, gNorm);
+
+      const gAoCanvas = createAOCanvas(gCanvas, groundStyle === 'mat' ? 0.4 : 0.7);
+      gAo = new THREE.CanvasTexture(gAoCanvas);
+      gAo.wrapS = THREE.RepeatWrapping;
+      gAo.wrapT = THREE.RepeatWrapping;
+      gAo.repeat.set(24, 24);
+      this.loadedTextures.set(gAoKey, gAo);
+    }
     const gGeo = new THREE.PlaneGeometry(8000, 8000);
-    const gMat = new THREE.MeshLambertMaterial({ color: t.ground });
+    gGeo.setAttribute('uv2', gGeo.attributes.uv);
+    const gMat = new THREE.MeshStandardMaterial({
+      map: gTex,
+      normalMap: gNorm,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      aoMap: gAo,
+      aoMapIntensity: 0.75,
+      roughness: groundStyle === 'wood' ? 0.65 : 0.9,
+      metalness: 0.05
+    });
     const gMesh = new THREE.Mesh(gGeo, gMat);
     gMesh.rotation.x = -Math.PI / 2;
     gMesh.position.y = -3;
+    gMesh.receiveShadow = true;
     this.scene.add(gMesh);
     this.groundMesh = gMesh; // keep a dedicated ref for fallback raycast
     this.trackMeshes.push(gMesh);
@@ -369,6 +466,9 @@ export class ThreeRenderer {
     // Room Architecture: Table Drop-off edge and back wall
     this._addRoomArchitecture(t, envKey);
 
+    // Planar Fresnel reflection & animated water caustics layer
+    this._addPlanarReflectionAndCaustics(t, envKey);
+
     // Decor props per theme
     if (envKey === 'kitchen') {
       this._addKitchenDecor();
@@ -385,6 +485,79 @@ export class ThreeRenderer {
     } else {
       this._addOfficeDecor();
     }
+  }
+
+  _addPlanarReflectionAndCaustics(t, envKey) {
+    const isWet = envKey === 'mud_garden' || envKey === 'garden' || envKey === 'kitchen';
+    const intensity = envKey === 'mud_garden' ? 0.28 : envKey === 'garden' ? 0.16 : isWet ? 0.12 : 0.06;
+
+    this.causticsUniforms = {
+      uTime: { value: 0 },
+      uSkyColor: { value: new THREE.Color(t.sky) },
+      uCausticColor: { value: new THREE.Color(isWet ? 0xc8f4ff : 0xfff6dc) },
+      uIntensity: { value: intensity }
+    };
+
+    const reflGeo = new THREE.PlaneGeometry(8000, 8000);
+    const reflMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: this.causticsUniforms,
+      vertexShader: `
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uSkyColor;
+        uniform vec3 uCausticColor;
+        uniform float uIntensity;
+        varying vec3 vWorldPos;
+
+        float causticPattern(vec2 p, float t) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          float minDist = 1.0;
+          for (int y = -1; y <= 1; y++) {
+            for (int x = -1; x <= 1; x++) {
+              vec2 neighbor = vec2(float(x), float(y));
+              vec2 pt = fract(sin(vec2(
+                dot(i + neighbor, vec2(127.1, 311.7)),
+                dot(i + neighbor, vec2(269.5, 183.3))
+              )) * 43758.5453);
+              pt = 0.5 + 0.4 * sin(t + 6.2831 * pt);
+              minDist = min(minDist, length(neighbor + pt - f));
+            }
+          }
+          return pow(clamp(minDist, 0.0, 1.0), 2.5);
+        }
+
+        void main() {
+          vec3 viewDir = normalize(cameraPosition - vWorldPos);
+          // Fresnel term for grazing planar sky reflection
+          float fresnel = pow(1.0 - clamp(abs(viewDir.y), 0.0, 1.0), 3.0);
+
+          vec2 uv = vWorldPos.xz * 0.008;
+          float c1 = causticPattern(uv + vec2(uTime * 0.12, -uTime * 0.08), uTime * 1.1);
+          float c2 = causticPattern(uv * 1.45 - vec2(uTime * 0.09, uTime * 0.11), uTime * 0.9);
+          float caustics = clamp((c1 + c2) * 0.65, 0.0, 1.0);
+
+          vec3 col = mix(uSkyColor, uCausticColor, caustics);
+          float alpha = clamp(uIntensity * (0.35 + fresnel * 0.85) + caustics * uIntensity * 0.65, 0.0, 0.45);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+
+    const reflMesh = new THREE.Mesh(reflGeo, reflMat);
+    reflMesh.rotation.x = -Math.PI / 2;
+    reflMesh.position.y = -2.85;
+    this.scene.add(reflMesh);
+    this.trackMeshes.push(reflMesh);
   }
 
   _addRoomArchitecture(t, envKey) {
@@ -1009,7 +1182,63 @@ export class ThreeRenderer {
     const ribbonCol = trackConfig.ribbonColor !== undefined ? trackConfig.ribbonColor : 0xff6600;
     const edgeCol = trackConfig.edgeColor !== undefined ? trackConfig.edgeColor : 0xcc0000;
 
-    const trackMat = new THREE.MeshLambertMaterial({ color: ribbonCol, side: THREE.DoubleSide });
+    const trackNoiseKey = `noise_track_${ribbonCol.toString(16)}`;
+    const trackNormKey = `normal_track_${ribbonCol.toString(16)}`;
+    const trackAoKey = `ao_track_${ribbonCol.toString(16)}`;
+    let trackTex = this.loadedTextures.get(trackNoiseKey);
+    let trackNorm = this.loadedTextures.get(trackNormKey);
+    let trackAo = this.loadedTextures.get(trackAoKey);
+    if (!trackTex || !trackNorm || !trackAo) {
+      const darkerRibbon = new THREE.Color(ribbonCol).multiplyScalar(0.84).getHex();
+      const tCanvas = createNoiseCanvas({
+        size: 128,
+        baseColor: ribbonCol,
+        altColor: darkerRibbon,
+        style: 'track',
+        seed: (ribbonCol & 0xffff) + 73,
+        contrast: 1.0
+      });
+      trackTex = new THREE.CanvasTexture(tCanvas);
+      trackTex.wrapS = THREE.RepeatWrapping;
+      trackTex.wrapT = THREE.RepeatWrapping;
+      trackTex.repeat.set(4, 28);
+      this.loadedTextures.set(trackNoiseKey, trackTex);
+
+      const tNormCanvas = createNormalCanvas(tCanvas, 2.0);
+      trackNorm = new THREE.CanvasTexture(tNormCanvas);
+      trackNorm.wrapS = THREE.RepeatWrapping;
+      trackNorm.wrapT = THREE.RepeatWrapping;
+      trackNorm.repeat.set(4, 28);
+      this.loadedTextures.set(trackNormKey, trackNorm);
+
+      const tAoCanvas = createAOCanvas(tCanvas, 0.6);
+      trackAo = new THREE.CanvasTexture(tAoCanvas);
+      trackAo.wrapS = THREE.RepeatWrapping;
+      trackAo.wrapT = THREE.RepeatWrapping;
+      trackAo.repeat.set(4, 28);
+      this.loadedTextures.set(trackAoKey, trackAo);
+    }
+    if (trackGeom.attributes.uv) {
+      trackGeom.setAttribute('uv2', trackGeom.attributes.uv);
+    }
+    const sssColor = new THREE.Color(ribbonCol).lerp(new THREE.Color(0xffdca8), 0.45);
+    const trackMat = new THREE.MeshPhysicalMaterial({
+      map: trackTex,
+      normalMap: trackNorm,
+      normalScale: new THREE.Vector2(0.7, 0.7),
+      aoMap: trackAo,
+      aoMapIntensity: 0.6,
+      roughness: 0.62,
+      metalness: 0.04,
+      sheen: 0.65,
+      sheenRoughness: 0.55,
+      sheenColor: sssColor,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.35,
+      emissive: sssColor,
+      emissiveIntensity: 0.06,
+      side: THREE.DoubleSide
+    });
     const trackMesh = new THREE.Mesh(trackGeom, trackMat);
     trackMesh.receiveShadow = true;
     this.trackSurface = trackMesh; // dedicated ref used by raycast in updateCar
@@ -1699,6 +1928,7 @@ export class ThreeRenderer {
       const texture = this._getModelTexture(modelId);
       const hasVertexColors = !!(CAR_MODELS_DATA[modelId].mesh.colors && CAR_MODELS_DATA[modelId].mesh.colors.length > 0);
       
+      const rimColor = new THREE.Color(car.spec.color || 0xffffff).lerp(new THREE.Color(0xdbeeff), 0.65);
       const mat = new THREE.MeshStandardMaterial({
         map: texture,
         vertexColors: hasVertexColors && !texture,
@@ -1707,6 +1937,42 @@ export class ThreeRenderer {
         metalness: 0.25,
         side: THREE.DoubleSide
       });
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uRimColor = { value: rimColor };
+        shader.uniforms.uRimPower = { value: 3.0 };
+        shader.uniforms.uRimIntensity = { value: 0.55 };
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            varying vec3 vRimNormal;
+            varying vec3 vRimViewDir;`
+          )
+          .replace(
+            '#include <project_vertex>',
+            `#include <project_vertex>
+            vRimNormal = normalize(normalMatrix * objectNormal);
+            vRimViewDir = normalize(-mvPosition.xyz);`
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform vec3 uRimColor;
+            uniform float uRimPower;
+            uniform float uRimIntensity;
+            varying vec3 vRimNormal;
+            varying vec3 vRimViewDir;`
+          )
+          .replace(
+            '#include <dithering_fragment>',
+            `float rimFactor = pow(1.0 - clamp(abs(dot(normalize(vRimNormal), normalize(vRimViewDir))), 0.0, 1.0), uRimPower);
+            gl_FragColor.rgb += uRimColor * rimFactor * uRimIntensity;
+            #include <dithering_fragment>`
+          );
+      };
       const carMesh = new THREE.Mesh(geom, mat);
       carMesh.castShadow = true;
       carMesh.receiveShadow = true;
