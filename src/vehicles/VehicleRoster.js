@@ -228,5 +228,227 @@ export const VEHICLE_ROSTER = {
       "offroad": 0.90,
       "torque": 610
     }
+  },
+
+  // --- 10 FINAL CARS PACK (Named Real Vehicles with Base-Color Textures) ---
+  "temerario": {
+    "id": "temerario",
+    "name": "Lamborghini Temerario",
+    "era": "V8 Hybrid Supercar",
+    "description": "Razor-edged exotic supercar with ferocious power-to-weight acceleration and top-end velocity.",
+    "modelId": "fbx_temerario",
+    "cost": 3500,
+    "color": "#2ecc71",
+    "accentColor": "#111111",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 525,
+      "acceleration": 565,
+      "braking": 595,
+      "weight": 0.96,
+      "steerRate": 3.85,
+      "grip": 0.97,
+      "driftFactor": 0.97,
+      "offroad": 0.22,
+      "torque": 490
+    }
+  },
+  "shelby_gt350": {
+    "id": "shelby_gt350",
+    "name": "Shelby GT350",
+    "era": "Track Muscle Coupe",
+    "description": "High-revving flat-plane V8 track icon built for sweeping corners and roaring straightaways.",
+    "modelId": "fbx_shelby",
+    "cost": 2800,
+    "color": "#2980b9",
+    "accentColor": "#ffffff",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 505,
+      "acceleration": 530,
+      "braking": 560,
+      "weight": 1.18,
+      "steerRate": 3.55,
+      "grip": 0.94,
+      "driftFactor": 0.96,
+      "offroad": 0.30,
+      "torque": 510
+    }
+  },
+  "vantage": {
+    "id": "vantage",
+    "name": "Aston Martin Vantage",
+    "era": "British Grand Tourer",
+    "description": "Poised twin-turbo grand tourer pairing surgical balance with effortless mid-range surge.",
+    "modelId": "fbx_vantage",
+    "cost": 3100,
+    "color": "#1abc9c",
+    "accentColor": "#ecf0f1",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 512,
+      "acceleration": 540,
+      "braking": 575,
+      "weight": 1.12,
+      "steerRate": 3.65,
+      "grip": 0.95,
+      "driftFactor": 0.96,
+      "offroad": 0.26,
+      "torque": 495
+    }
+  },
+  "ford_mustang": {
+    "id": "ford_mustang",
+    "name": "Ford Mustang",
+    "era": "Classic American Muscle",
+    "description": "Tire-shredding muscle coupe delivering deep low-end torque and crowd-pleasing power slides.",
+    "modelId": "fbx_mustang",
+    "cost": 2100,
+    "color": "#e74c3c",
+    "accentColor": "#ffffff",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 488,
+      "acceleration": 505,
+      "braking": 515,
+      "weight": 1.30,
+      "steerRate": 3.30,
+      "grip": 0.90,
+      "driftFactor": 0.97,
+      "offroad": 0.34,
+      "torque": 525
+    }
+  },
+  "gmc_sierra_ev": {
+    "id": "gmc_sierra_ev",
+    "name": "GMC Sierra EV 2024",
+    "era": "Electric Heavy Pickup",
+    "description": "Instant electric torque wrapped in a massive chassis that dominates mud, sand, and collisions.",
+    "modelId": "fbx_sierra",
+    "cost": 2400,
+    "color": "#7f8c8d",
+    "accentColor": "#00cec9",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 430,
+      "acceleration": 475,
+      "braking": 470,
+      "weight": 2.15,
+      "steerRate": 2.55,
+      "grip": 0.90,
+      "driftFactor": 0.88,
+      "offroad": 0.94,
+      "torque": 660
+    }
+  },
+  "honda_crv": {
+    "id": "honda_crv",
+    "name": "Honda CR-V",
+    "era": "Compact AWD SUV",
+    "description": "Nimble all-weather crossover with dependable traction across both tabletop asphalt and dirt.",
+    "modelId": "fbx_crv",
+    "cost": 1350,
+    "color": "#3498db",
+    "accentColor": "#dfe6e9",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 425,
+      "acceleration": 425,
+      "braking": 475,
+      "weight": 1.52,
+      "steerRate": 2.95,
+      "grip": 0.91,
+      "driftFactor": 0.91,
+      "offroad": 0.78,
+      "torque": 470
+    }
+  },
+  "dodge_monaco": {
+    "id": "dodge_monaco",
+    "name": "Dodge Monaco",
+    "era": "Vintage Full-Size Sedan",
+    "description": "Long-hood classic cruiser with heavy V8 momentum and effortless straight-line stability.",
+    "modelId": "fbx_monaco",
+    "cost": 1100,
+    "color": "#34495e",
+    "accentColor": "#bdc3c7",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 450,
+      "acceleration": 420,
+      "braking": 455,
+      "weight": 1.62,
+      "steerRate": 2.78,
+      "grip": 0.86,
+      "driftFactor": 0.93,
+      "offroad": 0.45,
+      "torque": 515
+    }
+  },
+  "ny_taxi": {
+    "id": "ny_taxi",
+    "name": "New York Taxi 2005",
+    "era": "Iconic Yellow Cab",
+    "description": "Battle-tested city cab built to shrug off bumps while hustling through tight corners.",
+    "modelId": "fbx_taxi",
+    "cost": 900,
+    "color": "#f1c40f",
+    "accentColor": "#2d3436",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 438,
+      "acceleration": 415,
+      "braking": 470,
+      "weight": 1.58,
+      "steerRate": 2.92,
+      "grip": 0.88,
+      "driftFactor": 0.92,
+      "offroad": 0.46,
+      "torque": 480
+    }
+  },
+  "prius": {
+    "id": "prius",
+    "name": "Toyota Prius",
+    "era": "Lightweight Hybrid Hatch",
+    "description": "Featherweight eco-hatch with snappy electric launch and ultra-predictable cornering grip.",
+    "modelId": "fbx_prius",
+    "cost": 450,
+    "color": "#95a5a6",
+    "accentColor": "#55efc4",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 418,
+      "acceleration": 440,
+      "braking": 495,
+      "weight": 1.08,
+      "steerRate": 3.35,
+      "grip": 0.91,
+      "driftFactor": 0.93,
+      "offroad": 0.40,
+      "torque": 395
+    }
+  },
+  "sonic_aveo": {
+    "id": "sonic_aveo",
+    "name": "Chevrolet Sonic Aveo",
+    "era": "Subcompact Street Hatch",
+    "description": "Tiny urban hatchback with eager turn-in and great agility on technical desktop circuits.",
+    "modelId": "fbx_sonic",
+    "cost": 300,
+    "color": "#e67e22",
+    "accentColor": "#2c3e50",
+    "stripeColor": null,
+    "stats": {
+      "topSpeed": 428,
+      "acceleration": 450,
+      "braking": 485,
+      "weight": 1.02,
+      "steerRate": 3.48,
+      "grip": 0.90,
+      "driftFactor": 0.94,
+      "offroad": 0.38,
+      "torque": 385
+    }
   }
 };
