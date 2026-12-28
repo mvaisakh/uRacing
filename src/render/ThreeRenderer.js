@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { CAR_MODELS_DATA } from '../vehicles/CarModelsData.js';
 import { PropTextureGenerator } from './PropTextureGenerator.js';
 import { createNoiseCanvas, createNormalCanvas, createAOCanvas } from '../math/Noise.js';
@@ -10,6 +12,9 @@ export class ThreeRenderer {
   constructor(canvasWidth, canvasHeight) {
     this.propTexGen = new PropTextureGenerator();
     this.textureLoader = new THREE.TextureLoader();
+    this.gltfLoader = new GLTFLoader();
+    this.fbxLoader = new FBXLoader();
+    this.roomModelCache = new Map();
     this.loadedTextures = new Map();
     this.modelGeometries = new Map();
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -472,6 +477,12 @@ export class ThreeRenderer {
     // Planar Fresnel reflection & animated water caustics layer
     this._addPlanarReflectionAndCaustics(t, envKey);
 
+    // Real 3D Room Interior enclosing indoor tracks for Hot Wheels miniature scale
+    const indoorThemes = envKey === 'kitchen' || envKey === 'workshop' || envKey === 'playroom' || envKey === 'office';
+    if (indoorThemes) {
+      this._addRoomInteriorModel(envKey);
+    }
+
     // Decor props per theme
     if (envKey === 'kitchen') {
       this._addKitchenDecor();
@@ -487,6 +498,74 @@ export class ThreeRenderer {
       this._addMudGardenDecor();
     } else {
       this._addOfficeDecor();
+    }
+  }
+
+  _addRoomInteriorModel(envKey) {
+    const roomMap = {
+      office: { type: 'gltf', url: 'public/models/rooms/study_duplex/scene.gltf', span: 5200, yOffset: -35 },
+      playroom: { type: 'fbx', url: 'public/models/rooms/pink_room.fbx', span: 5400, yOffset: -35 },
+      kitchen: { type: 'fbx', url: 'public/models/rooms/modern_interior.fbx', span: 5400, yOffset: -35 },
+      workshop: { type: 'fbx', url: 'public/models/rooms/loft_room.fbx', span: 5600, yOffset: -35 }
+    };
+    const cfg = roomMap[envKey] || roomMap.office;
+
+    const attachRoom = (roomRoot) => {
+      const clone = roomRoot.clone(true);
+      this.scene.add(clone);
+      this.trackMeshes.push(clone);
+    };
+
+    const cached = this.roomModelCache.get(cfg.url);
+    if (cached) {
+      attachRoom(cached);
+      return;
+    }
+
+    const finalizeAndAttach = (root) => {
+      const box = new THREE.Box3().setFromObject(root);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxSpan = Math.max(size.x, size.z, 1);
+      const scale = cfg.span / maxSpan;
+      root.scale.setScalar(scale);
+
+      box.setFromObject(root);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      root.position.set(-center.x, -box.min.y + cfg.yOffset, -center.z);
+
+      root.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.receiveShadow = true;
+          if (obj.material) {
+            if (Array.isArray(obj.material)) {
+              obj.material.forEach((m) => { m.side = THREE.DoubleSide; });
+            } else {
+              obj.material.side = THREE.DoubleSide;
+            }
+          }
+        }
+      });
+
+      this.roomModelCache.set(cfg.url, root);
+      attachRoom(root);
+    };
+
+    if (cfg.type === 'gltf') {
+      this.gltfLoader.load(
+        cfg.url,
+        (gltf) => finalizeAndAttach(gltf.scene),
+        undefined,
+        (err) => console.warn('[ThreeRenderer] Failed to load room glTF:', cfg.url, err)
+      );
+    } else {
+      this.fbxLoader.load(
+        cfg.url,
+        (fbx) => finalizeAndAttach(fbx),
+        undefined,
+        (err) => console.warn('[ThreeRenderer] Failed to load room FBX:', cfg.url, err)
+      );
     }
   }
 
